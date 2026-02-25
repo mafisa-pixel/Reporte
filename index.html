@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Reporte Académico - Análisis de Rendimiento</title>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+body{
+    font-family: Arial, sans-serif;
+    background:hsl(60, 100%, 88%);
+    margin:20px;
+}
+
+h1{
+    text-align:center;
+}
+
+.container{
+    background:rgb(247, 239, 215);
+    padding:20px;
+    border-radius:10px;
+    box-shadow:0px 0px 10px rgb(239, 221, 203);
+}
+
+input, button{
+    padding:8px;
+    margin:5px;
+}
+
+button{
+    background:#ffd390;
+    color:rgb(255, 255, 255);
+    border:none;
+    cursor:pointer;
+}
+
+button:hover{
+    background:#f4e4d0;
+}
+
+table{
+    width:100%;
+    border-collapse: collapse;
+    margin-top:15px;
+}
+
+th, td{
+    border:1px solid #eeebcd;
+    padding:8px;
+    text-align:center;
+}
+
+th{
+    background:#ffd390;
+    color:white;
+}
+
+.stats{
+    margin-top:20px;
+    background:#fffee8;
+    padding:15px;
+    border-radius:8px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>Reporte Académico - Análisis de Rendimiento</h1>
+
+<!-- FORMULARIO -->
+<h3>Ingresar Estudiante</h3>
+<input type="text" id="nombre" placeholder="Nombre del estudiante">
+<input type="number" id="nota" placeholder="Nota (0 - 5)" min="0" max="5" step="0.1">
+<button onclick="agregarEstudiante()">Agregar</button>
+
+<!-- TABLA -->
+<table>
+<thead>
+<tr>
+<th>Estudiante</th>
+<th>Nota</th>
+<th>Estado</th>
+</tr>
+</thead>
+<tbody id="tablaEstudiantes">
+</tbody>
+</table>
+
+<!-- ESTADÍSTICAS -->
+<div class="stats">
+<h3>Estadísticas Generales</h3>
+<p>Promedio General: <span id="promedio">0</span></p>
+<p>Total Aprobados: <span id="aprobados">0</span></p>
+<p>Total Reprobados: <span id="reprobados">0</span></p>
+<p>Mejor Nota: <span id="mejorNota">0</span></p>
+<p>Porcentaje de Aprobación: <span id="porcentaje">0</span>%</p>
+</div>
+
+<!-- GRÁFICO -->
+<canvas id="graficoResultados"></canvas>
+
+</div>
+
+<script>
+let estudiantes = [];
+
+function agregarEstudiante(){
+    const nombre = document.getElementById("nombre").value;
+    const nota = parseFloat(document.getElementById("nota").value);
+
+    if(nombre === "" || isNaN(nota)){
+        alert("Ingrese datos válidos");
+        return;
+    }
+
+    const estado = nota >= 3 ? "Aprobado" : "Reprobado";
+
+    estudiantes.push({nombre, nota, estado});
+
+    actualizarTabla();
+    calcularEstadisticas();
+    actualizarGrafico();
+
+    document.getElementById("nombre").value="";
+    document.getElementById("nota").value="";
+}
+
+function actualizarTabla(){
+    const tabla = document.getElementById("tablaEstudiantes");
+    tabla.innerHTML="";
+
+    estudiantes.forEach(est=>{
+        tabla.innerHTML += `
+        <tr>
+        <td>${est.nombre}</td>
+        <td>${est.nota}</td>
+        <td>${est.estado}</td>
+        </tr>
+        `;
+    });
+}
+
+function calcularEstadisticas(){
+    const total = estudiantes.length;
+    if(total === 0) return;
+
+    let suma = 0;
+    let aprobados = 0;
+    let mejor = 0;
+
+    estudiantes.forEach(est=>{
+        suma += est.nota;
+        if(est.estado === "Aprobado") aprobados++;
+        if(est.nota > mejor) mejor = est.nota;
+    });
+
+    let promedio = (suma / total).toFixed(2);
+    let reprobados = total - aprobados;
+    let porcentaje = ((aprobados / total) * 100).toFixed(1);
+
+    document.getElementById("promedio").textContent = promedio;
+    document.getElementById("aprobados").textContent = aprobados;
+    document.getElementById("reprobados").textContent = reprobados;
+    document.getElementById("mejorNota").textContent = mejor;
+    document.getElementById("porcentaje").textContent = porcentaje;
+}
+
+let chart;
+
+function actualizarGrafico(){
+    const aprobados = estudiantes.filter(e=>e.estado==="Aprobado").length;
+    const reprobados = estudiantes.filter(e=>e.estado==="Reprobado").length;
+
+    const ctx = document.getElementById("graficoResultados");
+
+    if(chart) chart.destroy();
+
+    chart = new Chart(ctx,{
+        type:'bar',
+        data:{
+            labels:["Aprobados","Reprobados"],
+            datasets:[{
+                label:"Cantidad",
+                data:[aprobados, reprobados],
+                backgroundColor:["green","red"]
+            }]
+        }
+    });
+}
+</script>
+
+</body>
+</html>
